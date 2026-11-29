@@ -46,6 +46,17 @@ timezone, retries, execution timeout, the download/etl pools and the union sourc
 from the `dag` block of `config.json`; the pool slot counts are seeded by `airflow-init` on
 every `docker compose up` (`docker/geo_airflow_spark/seed_pools.py`).
 
+## Pause/unpause vs. Run DAG
+
+The switch on the DAGs page pauses and unpauses **scheduling**; it is not an
+"activate without running" control. Airflow's scheduler creates the most recent
+missed scheduled interval as soon as a DAG is unpaused, even with
+`catchup: false` (catchup only suppresses older missed intervals). To run a
+pipeline on demand, use **Run DAG**, which creates a manual run and does not
+change the schedule. If you want the next scheduled run only, keep the DAG
+paused until after that schedule time and unpause then — at 08:00 on Monday,
+the latest missed interval is Monday's run.
+
 - The subDAGs organize the code only: every one renders its tasks into this same DAG, so the
   grid still shows the flat chains of `jobs.json`.
 - A failed task skips its downstream jobs (`all_success` trigger rule) — same effect as the

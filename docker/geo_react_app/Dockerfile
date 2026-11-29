@@ -13,10 +13,9 @@ FROM node:${NODE_VERSION}-alpine AS build
 WORKDIR /opt/geo/GEO_APP
 
 COPY GEO_APP/package.json GEO_APP/package-lock.json ./
-# The repo's dev dependency graph pairs vitest 2 with @vitest/coverage-v8 5 in the
-# lockfile; npm 10 rejects that peer range under strict `npm ci`. The app build itself
-# does not touch vitest, so mirror the existing local install with legacy peer resolution.
-RUN npm ci --legacy-peer-deps --no-audit --no-fund
+# `@vitest/coverage-v8` and `vitest` are aligned on 2.1.x, so the lockfile now
+# installs cleanly under strict `npm ci` (the CI and Docker install path).
+RUN npm ci --no-audit --no-fund
 
 COPY GEO_APP/index.html GEO_APP/vite.config.js ./
 COPY GEO_APP/public/ ./public/

@@ -36,6 +36,7 @@ The images are self-contained: no host conda or host source bind mounts. Two hos
 - **Timeouts, no retries** — every task is killed after 30 minutes (old `task_time_limit`) and never retried.
 - **Subprocess execution** — each step runs as an isolated `conda run` subprocess, captured in the Airflow task log.
 - **Memory monitoring** — logs host memory usage (`xxx out of yyy GiB (zzz %) used`) plus a process/child/cgroup/cache breakdown at task success and failure, so a leak is attributable to a task, the container, ordinary page cache or an unrelated host process.
+- **Clear pause semantics** — the DAG switch pauses/unpauses scheduling; Airflow catches up the latest missed interval on unpause (use **Run DAG** for an ad-hoc run, and unpause after the desired schedule time to start with the next slot).
 - **Frozen Pydantic models** — all configuration objects are immutable.
 
 ## Workflow

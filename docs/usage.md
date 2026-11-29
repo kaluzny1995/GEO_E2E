@@ -42,6 +42,8 @@ Use `./build-images.sh` when RAM is tight (serial builds; it runs the preflight 
 
 > **Troubleshooting — the host froze or became unresponsive:** this stack used to run Airflow's `LocalExecutor` at its default 32 workers and had no container memory limits, so a PySpark driver or conda task could exhaust host RAM. The current Compose file caps every service and sets `memswap_limit` equal to `mem_limit`. If it still happens: run `docker stats --no-stream` to find the container, lower `AIRFLOW_SCHEDULER_MEM_LIMIT` / `SPARK_WORKER_MEM_LIMIT` / `AIRFLOW_PARALLELISM` in `.env`, and `docker compose down` when the pipeline is idle. The first Anaconda build is the other peak — use `./build-images.sh`.
 
+> **Troubleshooting — React dashboard says “API server is down” / browser reports CORS:** inspect `docker compose logs geo_fastapi` and the API's `logs/data_quality/` files first. On 2026-11-25 this was an asyncpg prepared-statement failure against the Supabase transaction pooler; the server 500 had no CORS header, so the browser reported CORS instead of the real error. The fix (`statement_cache_size=0`, CORS-safe 500 middleware) and the 30 s client timeout are documented in [GEO_API — API timeouts, CORS and Supabase pooling](../../GEO_API/docs/api-timeouts-and-cors.md).
+
 ## The web UI
 
 Open **http://localhost:8090** and log in with `airflow_admin` / `airflow_admin` (the `_AIRFLOW_WWW_USER_*` values from `.env`). The API is at **http://localhost:8000** (`/docs` for Swagger), the React dashboard at **http://localhost:3000**, and the Streamlit dashboard at **http://localhost:8501**. GEO_Visual opens on its welcome page; expand the collapsible dashboard/map cards or use the sidebar to open one of the eight metric dashboards or nine area phenomenon maps.
@@ -98,6 +100,15 @@ docker compose run --rm airflow-cli dags unpause geo_pipeline   # schedule on
 ```
 
 Pausing stops only *scheduled* runs — a manual **Trigger DAG** still works while paused, and already-running runs finish normally.
+
+> **Unpausing is not "activate and wait for next 08:00".** Airflow's scheduler
+> creates the **most recent missed scheduled interval** immediately when an
+> existing DAG is unpaused, even with `catchup: false` — catchup only suppresses
+> older missed intervals. For example, unpausing on Sunday afternoon creates the
+> Sunday 08:00 scheduled run; it is not a manual run. Use **Trigger DAG** for an
+> ad-hoc run, and unpause at/after the desired schedule time (Monday 08:00) if
+> you want that slot to be the first one. This is also explained in the DAG's
+> in-UI documentation.
 
 Useful debugging commands (the `airflow-cli` service is behind the `debug` compose profile):
 

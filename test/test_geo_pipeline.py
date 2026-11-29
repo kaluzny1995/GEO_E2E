@@ -305,3 +305,7 @@ def test_dag_kwargs_carry_the_mega_dag_settings() -> None:
     assert kwargs["start_date"] == pendulum.datetime(
         settings.start_date.year, settings.start_date.month, settings.start_date.day, tz=settings.timezone
     )
+    # The in-UI docs explain that unpausing activates scheduling and the scheduler
+    # creates the most recent missed interval; Run DAG is the manual-run action.
+    assert "Pause/unpause vs. Run DAG" in kwargs["doc_md"]
+    assert "catchup: false" in kwargs["doc_md"]

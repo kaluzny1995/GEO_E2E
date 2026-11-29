@@ -92,7 +92,7 @@ The runtime knobs live in the `dag` block of `config.json`, loaded via pydantic 
 | `dag_id` | `geo_pipeline` | Airflow DAG id |
 | `start_date` | `2026-01-01` | Schedule anchor date (midnight in `timezone`; the old Celery staggering of 15 minutes per source is gone — all downloads start at the scheduled time) |
 | `timezone` | `Europe/Warsaw` | IANA timezone the cron is evaluated in — validated at config load, unknown zones raise |
-| `catchup` | `false` | No backfill of missed runs |
+| `catchup` | `false` | No backfill of historical missed runs; Airflow still creates the most recent missed interval when an existing DAG is unpaused (see [Pausing and resuming](#pausing-and-resuming)) |
 | `max_active_runs` | `1` | One pipeline run at a time |
 | `tags` | `["geo", "e2e"]` | Tags shown in the UI |
 | `retries` | `0` | No automatic retries (parity with Celery; failures show up red instead of silently re-running) |
@@ -102,6 +102,21 @@ The runtime knobs live in the `dag` block of `config.json`, loaded via pydantic 
 | `pool_slots` | 3 / 2 | Slot count per pool — seeded by `airflow-init` on every `docker compose up` via `docker/geo_airflow_spark/seed_pools.py` (idempotent) |
 
 You can inspect the pools under **Admin → Pools** or via `docker compose run --rm airflow-cli pools list`. The DAG itself is created unpaused (`dags_are_paused_at_creation=false` in `docker-compose.yaml`; `airflow-dag-activate` also repairs an already-paused DAG).
+
+## Pausing and resuming
+
+The switch on the **DAGs** page is Airflow's **pause/unpause** control, not a
+"keep active but do not run" control. Airflow's scheduler catches up the
+**most recent missed scheduled interval** when an existing DAG is unpaused,
+even with `catchup: false` (`catchup` only disables older historical backfills).
+For a daily 08:00 cron, unpausing on Sunday afternoon creates the Sunday 08:00
+scheduled run immediately; the **Run DAG** button creates a separate manual
+run and leaves the schedule unchanged.
+
+If you want the next scheduled run only, keep the DAG paused until **after the
+desired schedule time** and unpause then. For example, unpause on Monday at or
+after 08:00: the latest missed interval is Monday's 08:00 run, not a weekend
+backfill. The same rule is shown in the DAG's in-UI documentation.
 
 ## Modifying the schedule
 
